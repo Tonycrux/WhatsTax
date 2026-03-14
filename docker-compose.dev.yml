@@ -6,9 +6,9 @@ services:
     image: postgres:16-alpine
     container_name: whatstax-postgres-dev
     environment:
-      POSTGRES_USER: whatstax
-      POSTGRES_PASSWORD: whatstax123
-      POSTGRES_DB: whatstax_db
+      POSTGRES_USER: ${POSTGRES_USER:-whatstax}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme123}
+      POSTGRES_DB: ${POSTGRES_DB:-whatstax_db}
       POSTGRES_INITDB_ARGS: "-E UTF8"
       TZ: Africa/Lagos
     ports:
@@ -19,7 +19,7 @@ services:
     networks:
       - whatstax-dev-network
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U whatstax -d whatstax_db"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-whatstax} -d ${POSTGRES_DB:-whatstax_db}"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -29,8 +29,8 @@ services:
     image: dpage/pgadmin4:latest
     container_name: whatstax-pgadmin-dev
     environment:
-      PGADMIN_DEFAULT_EMAIL: admin@example.com
-      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-changeme}
       PGADMIN_CONFIG_SERVER_MODE: 'False'
       PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
     ports:
@@ -55,9 +55,9 @@ services:
     restart: unless-stopped
     networks:
       - whatstax-dev-network
-    command: redis-server --appendonly yes --requirepass whatstax123
+    command: redis-server --appendonly yes --requirepass ${REDIS_PASSWORD:-changeme123}
     healthcheck:
-      test: ["CMD", "redis-cli", "-a", "whatstax123", "ping"]
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-changeme123}", "ping"]
       interval: 10s
       timeout: 5s
       retries: 5
@@ -73,8 +73,8 @@ services:
     environment:
       - ENVIRONMENT=development
       - DEBUG=True
-      - DATABASE_URL=postgresql://whatstax:whatstax123@postgres:5432/whatstax_db
-      - REDIS_URL=redis://:whatstax123@redis:6379
+      - DATABASE_URL=postgresql://${POSTGRES_USER:-whatstax}:${POSTGRES_PASSWORD:-changeme123}@postgres:5432/${POSTGRES_DB:-whatstax_db}
+      - REDIS_URL=redis://:${REDIS_PASSWORD:-changeme123}@redis:6379
       - PYTHONUNBUFFERED=1
     env_file:
       - .env

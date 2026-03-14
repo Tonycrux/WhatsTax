@@ -14,6 +14,21 @@ The WhatsApp Tax Assistant is a conversational agent that helps Nigerians track 
 - 📈 **Real-Time Tracking**: Log income and expenses as they happen
 - 📄 **Professional Reports**: Generate detailed monthly tax breakdowns
 
+### Target Audience
+
+1. **Freelancers & Remote Workers**: Tracking deductible business expenses
+2. **Small Business Owners**: Streamlining records for tax compliance
+3. **Salaried Professionals**: Optimizing tax take-home via accurate declarations
+
+## 🏗️ Tech Stack
+
+- **Backend**: FastAPI (Python 3.10+)
+- **Database**: PostgreSQL (local) / Supabase (production)
+- **Cache/Session**: Redis
+- **NLP**: OpenAI GPT-4o-mini
+- **Messaging**: Twilio WhatsApp API
+- **Migrations**: Alembic
+
 ## 🏗️ Project Structure
 
 ```
@@ -42,8 +57,6 @@ WhatsTax/
 ```
 
 ## 🚀 Getting Started
-
-**New to the project?** See [QUICKSTART.md](QUICKSTART.md) for a fast setup guide.
 
 ### Prerequisites
 
@@ -78,14 +91,25 @@ pdm install
 cp .env.example .env
 ```
 
-Edit `.env` and add your API keys:
+Edit `.env` and add your actual credentials:
 - Twilio credentials
 - OpenAI API key
 - Supabase URL and key
-- Database URL (PostgreSQL connection string)
-- Redis URL
+- Database passwords (change the defaults!)
+- Redis password (chan (for production)
+- Database passwords (change the defaults!)
+- Redis password (change the default!)
 
-5. **Run database migrations**
+⚠️ **Security Note:** NEVER commit your `.env` file! Always use strong, unique passwords.
+
+**Generate strong passwords:**
+```bash
+# For PostgreSQL
+openssl rand -base64 32
+
+# For Redis  
+openssl rand -base64 32
+```
 
 ```bash
 pdm run migrate
@@ -103,7 +127,14 @@ The API will be available at `http://localhost:8000`
 
 **Recommended for development** - Includes PostgreSQL, Redis, and pgAdmin:
 
-1. **Start all services**
+1. **Set up environment variables**
+
+```bash
+cp .env.example .env
+# Edit .env and set strong passwords (change the defaults!)
+```
+
+2. **Start all services**
 
 ```bash
 docker-compose -f docker-compose.dev.yml up --build
@@ -114,9 +145,9 @@ docker-compose -f docker-compose.dev.yml up --build
 - API: `http://localhost:8001`
 - Health Check: `http://localhost:8001/health`
 - API Docs: `http://localhost:8001/docs`
-- pgAdmin: `http://localhost:5050` (Email: `admin@example.com`, Password: `admin`)
-- PostgreSQL: `localhost:5432` (User: `whatstax`, Password: `whatstax123`, DB: `whatstax_db`)
-- Redis: `localhost:6379` (Password: `whatstax123`)
+- pgAdmin: `http://localhost:5050` (Email and password from your `.env` file)
+- PostgreSQL: `localhost:5432` (Credentials from your `.env` file)
+- Redis: `localhost:6379` (Password from your `.env` file)
 
 3. **Stop services**
 
@@ -197,7 +228,26 @@ The bot implements Nigeria's progressive tax system:
 | Above ₦50,000,000 | Remaining | 25% |
 
 ### Deductions & Reliefs
+Security Best Practices:**
 
+**NEVER commit:**
+- `.env` files with real secrets
+- API keys, passwords, or tokens in code
+- Database credentials in config files
+
+**DO:**
+- Use strong, unique passwords (min 32 characters)
+- Generate passwords with `openssl rand -base64 32`
+- Use environment variables for all secrets
+- Change all default passwords before deployment
+- Rotate credentials regularly
+
+**Docker Security:**
+The `docker-compose.dev.yml` uses environment variables with secure defaults:
+```yaml
+POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme123}
+```
+This means: Use `POSTGRES_PASSWORD` from `.env` if set, otherwise use `changeme123` (which you should change!)
 - **Rent Relief**: 20% of annual rent, capped at ₦500,000
 - **Pension**: Minimum 8% contribution
 - **NHF**: 2.5% contribution
@@ -205,6 +255,8 @@ The bot implements Nigeria's progressive tax system:
 ## 🔐 Environment Variables
 
 See [.env.example](.env.example) for all required environment variables.
+
+⚠️ **Important:** Read [SECURITY.md](SECURITY.md) for security best practices!
 
 ### Key Configuration Options
 
@@ -221,24 +273,27 @@ The project uses Alembic for database schema migrations.
 
 ```bash
 # Create a new migration
-pdm run makemigrations "add users table"
+pdm run makemigrati
 
-# Apply pending migrations
-pdm run migrate
+### NTA 2025 Tax Bands
 
-# Rollback last migration
-pdm run downgrade
+The bot implements Nigeria's progressive tax system:
 
-# View migration history
-alembic history
+| Annual Income Range | Monthly Range | Tax Rate |
+|---------------------|---------------|----------|
+| First ₦800,000 | First ₦66,667 | 0% (Tax-Free) |
+| Next ₦2,200,000 | Next ₦183,333 | 15% |
+| Next ₦9,000,000 | Next ₦750,000 | 18% |
+| Next ₦13,000,000 | Next ₦1,083,333 | 21% |
+| Next ₦25,000,000 | Next ₦2,083,333 | 23% |
+| Above ₦50,000,000 | Remaining | 25% |
 
-# View current revision
-alembic current
-```
+### Deductions & Reliefs
 
-### Migration Files
-
-Migration files are stored in `alembic/versions/` and are automatically generated based on your database models.
+- **Rent Relief**: 20% of annual rent, capped at ₦500,000
+- **Pension**: Minimum 8% contribution (deductible)
+- **NHF**: 2.5% contribution (deductible)
+- **Threshold**: Income ≤ ₦800,000 annually pays zero tax
 
 ## 📚 Documentation
 
