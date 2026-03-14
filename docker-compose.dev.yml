@@ -1,0 +1,114 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  postgres:
+    image: postgres:16-alpine
+    container_name: whatstax-postgres-dev
+    environment:
+      POSTGRES_USER: whatstax
+      POSTGRES_PASSWORD: whatstax123
+      POSTGRES_DB: whatstax_db
+      POSTGRES_INITDB_ARGS: "-E UTF8"
+      TZ: Africa/Lagos
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres-dev-data:/var/lib/postgresql/data
+    restart: unless-stopped
+    networks:
+      - whatstax-dev-network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U whatstax -d whatstax_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # pgAdmin for database management
+  pgadmin:
+    image: dpage/pgadmin4:latest
+    container_name: whatstax-pgadmin-dev
+    environment:
+      PGADMIN_DEFAULT_EMAIL: admin@example.com
+      PGADMIN_DEFAULT_PASSWORD: admin
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: 'False'
+    ports:
+      - "5050:80"
+    volumes:
+      - pgadmin-dev-data:/var/lib/pgadmin
+      - ./docker/pgadmin/servers.json:/pgadmin4/servers.json
+    restart: unless-stopped
+    networks:
+      - whatstax-dev-network
+    depends_on:
+      - postgres
+
+  # Redis for session management
+  redis:
+    image: redis:7-alpine
+    container_name: whatstax-redis-dev
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis-dev-data:/data
+    restart: unless-stopped
+    networks:
+      - whatstax-dev-network
+    command: redis-server --appendonly yes --requirepass whatstax123
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "whatstax123", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # FastAPI Application
+  app:
+    build: 
+      context: .
+      dockerfile: Dockerfile
+    container_name: whatstax-app-dev
+    ports:
+      - "8001:8000"
+    environment:
+      - ENVIRONMENT=development
+      - DEBUG=True
+      - DATABASE_URL=postgresql://whatstax:whatstax123@postgres:5432/whatstax_db
+      - REDIS_URL=redis://:whatstax123@redis:6379
+      - PYTHONUNBUFFERED=1
+    env_file:
+      - .env
+    volumes:
+      - ./src:/app/src
+      - ./alembic:/app/alembic
+      - ./alembic.ini:/app/alembic.ini
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+    networks:
+      - whatstax-dev-network
+    command: >
+      sh -c "
+        echo 'Waiting for services to be ready...' &&
+        sleep 5 &&
+        echo 'Running database migrations...' &&
+        alembic upgrade head &&
+        echo 'Starting application...' &&
+        uvicorn whatstax.main:app --host 0.0.0.0 --port 8000 --reload
+      "
+
+volumes:
+  postgres-dev-data:
+    driver: local
+  pgadmin-dev-data:
+    driver: local
+  redis-dev-data:
+    driver: local
+
+networks:
+  whatstax-dev-network:
+    driver: bridge
+    name: whatstax-dev

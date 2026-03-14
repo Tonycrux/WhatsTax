@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "WhatsTax Local",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "whatstax_db",
+      "Username": "whatstax",
+      "SSLMode": "prefer",
+      "Favorite": true
+    }
+  }
+}

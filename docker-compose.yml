@@ -1,0 +1,23 @@
+version: '3.8'
+
+# Minimal Docker Compose configuration
+# For development, use: docker-compose -f docker-compose.dev.yml up
+
+services:
+  app:
+    build: .
+    container_name: whatstax-app
+    ports:
+      - "8001:8000"
+    environment:
+      - ENVIRONMENT=production
+      - DEBUG=False
+    env_file:
+      - .env
+    restart: unless-stopped
+    networks:
+      - whatstax-network
+
+networks:
+  whatstax-network:
+    driver: bridge
