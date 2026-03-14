@@ -94,9 +94,7 @@ cp .env.example .env
 Edit `.env` and add your actual credentials:
 - Twilio credentials
 - OpenAI API key
-- Supabase URL and key
-- Database passwords (change the defaults!)
-- Redis password (chan (for production)
+- Supabase URL and key (for production)
 - Database passwords (change the defaults!)
 - Redis password (change the default!)
 
@@ -110,6 +108,8 @@ openssl rand -base64 32
 # For Redis  
 openssl rand -base64 32
 ```
+
+5. **Run database migrations**
 
 ```bash
 pdm run migrate
@@ -157,10 +157,13 @@ docker-compose -f docker-compose.dev.yml down
 
 ### Using Docker (Minimal)
 
-Basic setup with minimal configuration (requires manual configuration):
+**For production** - Minimal setup with app only (requires external database and Redis):
 
 ```bash
 docker-compose up --build
+```
+
+The API will be available at `http://localhost:8001`
 
 ## 🧪 Testing
 
@@ -228,14 +231,35 @@ The bot implements Nigeria's progressive tax system:
 | Above ₦50,000,000 | Remaining | 25% |
 
 ### Deductions & Reliefs
-Security Best Practices:**
 
-**NEVER commit:**
+- **Rent Relief**: 20% of annual rent, capped at ₦500,000
+- **Pension**: Minimum 8% contribution (deductible)
+- **NHF**: 2.5% contribution (deductible)
+- **Threshold**: Income ≤ ₦800,000 annually pays zero tax
+
+## 🔐 Environment Variables
+
+See [.env.example](.env.example) for all required environment variables.
+
+### Key Configuration Options
+
+- `DATABASE_URL`: PostgreSQL connection string (e.g., `postgresql://user:pass@localhost:5432/dbname`)
+- `REDIS_URL`: Redis connection string (e.g., `redis://:password@localhost:6379`)
+- `SUPABASE_URL`: Supabase project URL (for production)
+- `SUPABASE_KEY`: Supabase anonymous key (for production)
+- `TWILIO_ACCOUNT_SID`: Twilio account identifier
+- `TWILIO_AUTH_TOKEN`: Twilio authentication token
+- `OPENAI_API_KEY`: OpenAI API key for GPT-4o-mini
+- `PAYSTACK_SECRET_KEY`: Paystack secret key for payments
+
+### Security Best Practices
+
+⚠️ **NEVER commit:**
 - `.env` files with real secrets
 - API keys, passwords, or tokens in code
 - Database credentials in config files
 
-**DO:**
+✅ **DO:**
 - Use strong, unique passwords (min 32 characters)
 - Generate passwords with `openssl rand -base64 32`
 - Use environment variables for all secrets
@@ -247,23 +271,7 @@ The `docker-compose.dev.yml` uses environment variables with secure defaults:
 ```yaml
 POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeme123}
 ```
-This means: Use `POSTGRES_PASSWORD` from `.env` if set, otherwise use `changeme123` (which you should change!)
-- **Rent Relief**: 20% of annual rent, capped at ₦500,000
-- **Pension**: Minimum 8% contribution
-- **NHF**: 2.5% contribution
-
-## 🔐 Environment Variables
-
-See [.env.example](.env.example) for all required environment variables.
-
-⚠️ **Important:** Read [SECURITY.md](SECURITY.md) for security best practices!
-
-### Key Configuration Options
-
-- `DATABASE_URL`: PostgreSQL connection string (e.g., `postgresql://user:pass@localhost:5432/dbname`)
-- `REDIS_URL`: Redis connection string (e.g., `redis://:password@localhost:6379`)
-- `SUPABASE_URL`: Supabase project URL (for production)
-- `SUPABASE_KEY`: Supabase anonymous key (for production)
+This means: Use `POSTGRES_PASSWORD` from `.env` if set, otherwise use `changeme123` (which you MUST change!)
 
 ## 🗄️ Database Migrations
 
@@ -273,27 +281,27 @@ The project uses Alembic for database schema migrations.
 
 ```bash
 # Create a new migration
-pdm run makemigrati
+pdm run makemigrations "description of changes"
 
-### NTA 2025 Tax Bands
+# Apply migrations (upgrade to latest)
+pdm run migrate
 
-The bot implements Nigeria's progressive tax system:
+# Rollback last migration
+pdm run downgrade
 
-| Annual Income Range | Monthly Range | Tax Rate |
-|---------------------|---------------|----------|
-| First ₦800,000 | First ₦66,667 | 0% (Tax-Free) |
-| Next ₦2,200,000 | Next ₦183,333 | 15% |
-| Next ₦9,000,000 | Next ₦750,000 | 18% |
-| Next ₦13,000,000 | Next ₦1,083,333 | 21% |
-| Next ₦25,000,000 | Next ₦2,083,333 | 23% |
-| Above ₦50,000,000 | Remaining | 25% |
+# View migration history
+alembic history
 
-### Deductions & Reliefs
+# View current version
+alembic current
+```
 
-- **Rent Relief**: 20% of annual rent, capped at ₦500,000
-- **Pension**: Minimum 8% contribution (deductible)
-- **NHF**: 2.5% contribution (deductible)
-- **Threshold**: Income ≤ ₦800,000 annually pays zero tax
+### Migration Best Practices
+
+- Always review auto-generated migrations before applying
+- Test migrations on a copy of production data
+- Write reversible migrations when possible
+- Document complex migrations in the migration file
 
 ## 📚 Documentation
 
